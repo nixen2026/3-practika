@@ -5,6 +5,8 @@ from pathlib import Path
 import sys
 
 from .assembly import assemble_source
+from .files import replace_file
+from .machine_code import encode_program, format_bytes
 
 
 def configure_assembler(commands):
@@ -13,18 +15,20 @@ def configure_assembler(commands):
     parser.add_argument("source", type=Path, help="исходный файл .asm")
     parser.add_argument("output", type=Path, help="двоичный выходной файл")
     parser.add_argument(
-        "--test", action="store_true", help="показать поля команд",
+        "--test", action="store_true", help="показать байты команд",
     )
     parser.set_defaults(handler=run_assembler)
 
 
 def run_assembler(options):
-    """Прочитать исходный файл и вывести поля команд в тестовом режиме."""
+    """Записать двоичную программу и при необходимости показать байты."""
     source = options.source.read_text(encoding="utf-8-sig")
-    program = assemble_source(source)
+    code = encode_program(assemble_source(source))
+    replace_file(options.output, code)
+    print(f"Размер двоичного файла: {len(code)} байт")
     if options.test:
-        for instruction in program:
-            print(instruction.fields())
+        for line in format_bytes(code):
+            print(line)
 
 
 def main(argv=None):
