@@ -63,3 +63,17 @@ class MachineTest(unittest.TestCase):
             with self.subTest(start=start, end=end):
                 with self.assertRaises(ValueError):
                     check_range(start, end)
+
+    def test_division_example(self):
+        source = (EXAMPLES / "division.asm").read_text(encoding="utf-8")
+        machine = machine_for(source)
+        machine.run()
+        self.assertEqual(machine.read(311), 5)
+        self.assertEqual(machine.read(320), 3)
+
+    def test_division_by_zero(self):
+        machine = machine_for("acc = 17\nacc = acc / mem[311]\nmem[320] = acc")
+        with self.assertRaisesRegex(ValueError, "адрес команды 1: деление на ноль"):
+            machine.run()
+        self.assertEqual(machine.read(320), 0)
+        self.assertEqual(machine.acc, 17)

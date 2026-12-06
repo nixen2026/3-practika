@@ -57,8 +57,11 @@ class Machine:
             self.acc = self.read(self.acc + operand)
         elif instruction.opcode == Opcode.WRITE:
             self.write(operand, self.acc)
-        else:
-            raise ValueError("деление появится на этапе реализации АЛУ")
+        elif instruction.opcode == Opcode.DIVIDE:
+            divisor = self.read(operand)
+            if divisor == 0:
+                raise ValueError("деление на ноль")
+            self.acc //= divisor
 
     def run(self):
         """Декодировать и выполнить слова вплоть до конца программы."""

@@ -44,3 +44,15 @@ New-Item -ItemType Directory -Force out | Out-Null
 
 Дамп CSV содержит заголовок `address,value` и значения по адресам
 200–204: 4, 7, 12, 9, 25. Обе границы диапазона включаются.
+
+## Деление
+
+УВМ делит беззнаковые целые числа и оставляет целую часть частного.
+Деление на ноль завершает выполнение с сообщением об ошибке.
+
+```powershell
+.\run.bat assemble examples/division.asm out/division.bin
+.\run.bat interpret out/division.bin out/division.csv --range 320 320
+```
+
+В примере `17 / 5` даёт `3` в ячейке 320.
