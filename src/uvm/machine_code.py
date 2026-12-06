@@ -2,10 +2,11 @@
 
 from struct import Struct
 
-from .isa import OPCODE_BITS
+from .isa import Instruction, OPCODE_BITS, Opcode
 
 
 WORD = Struct("<I")
+OPCODE_MASK = (1 << OPCODE_BITS) - 1
 
 
 def encode(instruction):
@@ -17,6 +18,16 @@ def encode(instruction):
 def encode_program(program):
     """Склеить двоичные представления команд без заголовка."""
     return b"".join(map(encode, program))
+
+
+def decode(word):
+    """Извлечь из слова поля A и B и проверить их."""
+    value = word & OPCODE_MASK
+    try:
+        opcode = Opcode(value)
+    except ValueError:
+        raise ValueError(f"неизвестный код операции A={value}") from None
+    return Instruction(opcode, word >> OPCODE_BITS)
 
 
 def format_bytes(code):

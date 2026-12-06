@@ -5,7 +5,8 @@ from pathlib import Path
 import sys
 
 from .assembly import assemble_source
-from .files import replace_file
+from .files import replace_file, write_dump
+from .machine import Machine, check_range
 from .machine_code import encode_program, format_bytes
 
 
@@ -31,11 +32,34 @@ def run_assembler(options):
             print(line)
 
 
+def configure_interpreter(commands):
+    """Задать пути и диапазон дампа для интерпретатора."""
+    parser = commands.add_parser("interpret", help="выполнить программу")
+    parser.add_argument("binary", type=Path, help="двоичная программа")
+    parser.add_argument("dump", type=Path, help="выходной CSV")
+    parser.add_argument(
+        "--range", dest="addresses", type=int, nargs=2, required=True,
+        metavar=("START", "END"), help="диапазон адресов включительно",
+    )
+    parser.set_defaults(handler=run_interpreter)
+
+
+def run_interpreter(options):
+    """Загрузить УВМ, выполнить программу и записать дамп."""
+    start, end = options.addresses
+    check_range(start, end)
+    machine = Machine(options.binary.read_bytes())
+    machine.run()
+    write_dump(options.dump, machine, start, end)
+    print(f"Дамп памяти сохранён: {options.dump}")
+
+
 def main(argv=None):
     """Разобрать параметры, вызвать выбранную команду и вернуть статус."""
     parser = argparse.ArgumentParser(description="Учебная ВМ, вариант 20")
     commands = parser.add_subparsers(dest="command", required=True)
     configure_assembler(commands)
+    configure_interpreter(commands)
     options = parser.parse_args(argv)
     try:
         options.handler(options)

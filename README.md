@@ -29,3 +29,18 @@ python -m unittest discover -s tests -v
 0xB2, 0x3E, 0x00, 0x00
 0x75, 0x13, 0x00, 0x00
 ```
+
+## Интерпретатор
+
+Память содержит 32768 ячеек по 32 бита. Программа загружается с адреса 0.
+Чтение, запись и выборка команд обращаются к общей памяти. Программа
+выполняется от первого до последнего загруженного слова.
+
+```powershell
+New-Item -ItemType Directory -Force out | Out-Null
+.\run.bat assemble examples/copy.asm out/copy.bin
+.\run.bat interpret out/copy.bin out/copy.csv --range 200 204
+```
+
+Дамп CSV содержит заголовок `address,value` и значения по адресам
+200–204: 4, 7, 12, 9, 25. Обе границы диапазона включаются.
