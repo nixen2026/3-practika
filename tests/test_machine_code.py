@@ -16,7 +16,8 @@ class MachineCodeTest(unittest.TestCase):
     def test_specification_bytes(self):
         program = assemble_source(EXAMPLE.read_text(encoding="utf-8"))
         code = encode_program(program)
-        self.assertEqual(code, bytes.fromhex("EE1A0000 A6130000 B23E0000 75130000"))
+        expected = bytes.fromhex("EE1A0000 A6130000 B23E0000 75130000")
+        self.assertEqual(code, expected)
         self.assertEqual(list(format_bytes(code)), [
             "0xEE, 0x1A, 0x00, 0x00",
             "0xA6, 0x13, 0x00, 0x00",

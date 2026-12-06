@@ -73,7 +73,8 @@ class MachineTest(unittest.TestCase):
 
     def test_division_by_zero(self):
         machine = machine_for("acc = 17\nacc = acc / mem[311]\nmem[320] = acc")
-        with self.assertRaisesRegex(ValueError, "адрес команды 1: деление на ноль"):
+        message = "адрес команды 1: деление на ноль"
+        with self.assertRaisesRegex(ValueError, message):
             machine.run()
         self.assertEqual(machine.read(320), 0)
         self.assertEqual(machine.acc, 17)

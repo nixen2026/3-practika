@@ -2,6 +2,35 @@
 
 Ассемблер и интерпретатор учебной виртуальной машины с аккумулятором.
 
+## Запуск и тесты
+
+Нужен Python 3.10 или новее. Достаточно стандартной библиотеки Python.
+Дополнительная сборка не требуется. На Windows используйте `run.bat`,
+в Linux и macOS — `./run.sh`.
+
+```powershell
+New-Item -ItemType Directory -Force out | Out-Null
+.\run.bat assemble examples/specification.asm out/specification.bin --test
+python -m unittest discover -s tests -v
+```
+
+```sh
+mkdir -p out
+./run.sh assemble examples/specification.asm out/specification.bin --test
+python3 -m unittest discover -s tests -v
+```
+
+| Вызов | Параметры |
+| --- | --- |
+| `assemble SOURCE BINARY [--test]` | Исходник UTF-8, выходной двоичный файл и вывод байтов в режиме теста. |
+| `interpret BINARY CSV --range START END` | Двоичная программа, путь дампа и включительный диапазон адресов. |
+| `--help` | Общая справка или справка подкоманды. |
+
+Родительский каталог выходного файла должен существовать. Коды завершения:
+`0` — успех, `1` — ошибка файла, программы или диапазона,
+`2` — ошибка синтаксиса командной строки. Ошибки выводятся в stderr.
+Существующий выходной файл заменяется после успешной сборки или исполнения.
+
 ## Язык ассемблера
 
 Одна команда записывается в строке. Пробелы вокруг операторов допускаются.
@@ -16,11 +45,7 @@
 
 Ассемблер строит список команд и записывает двоичный файл. Каждая команда
 занимает четыре байта в порядке little-endian. Неиспользуемые биты нулевые.
-
-```powershell
-.\run.bat assemble examples/specification.asm specification.bin --test
-python -m unittest discover -s tests -v
-```
+Первый пример из раздела установки печатает байты из спецификации.
 
 ```text
 Размер двоичного файла: 16 байт
@@ -35,6 +60,8 @@ python -m unittest discover -s tests -v
 Память содержит 32768 ячеек по 32 бита. Программа загружается с адреса 0.
 Чтение, запись и выборка команд обращаются к общей памяти. Программа
 выполняется от первого до последнего загруженного слова.
+При запуске аккумулятор и ячейки за пределами кода равны нулю.
+Допустимые адреса — от 0 до 32767, каждый адрес обозначает одно слово.
 
 ```powershell
 New-Item -ItemType Directory -Force out | Out-Null
@@ -56,3 +83,60 @@ New-Item -ItemType Directory -Force out | Out-Null
 ```
 
 В примере `17 / 5` даёт `3` в ячейке 320.
+
+## Три примера деления векторов
+
+Каждая программа заполняет векторы длины 5, загружает элементы первого
+вектора и делит их на соответствующие элементы второго. Делимые лежат в
+ячейках 100–104, делители — в 110–114, новый вектор — в 120–124.
+
+| Программа | Делимые | Делители | Результат в CSV |
+| --- | --- | --- | --- |
+| [vectors_exact.asm](examples/vectors_exact.asm) | 100, 64, 81, 42, 35 | 10, 8, 9, 6, 5 | 10, 8, 9, 7, 7 |
+| [vectors_remainder.asm](examples/vectors_remainder.asm) | 10, 17, 5, 99, 1 | 3, 5, 7, 10, 2 | 3, 3, 0, 9, 0 |
+| [vectors_limits.asm][limits] | 0, 16777215, 314, 1003, 430 | 1, 255, 2, 17, 10 | 0, 65793, 157, 59, 43 |
+
+[limits]: examples/vectors_limits.asm
+
+```powershell
+foreach ($name in 'vectors_exact', 'vectors_remainder', 'vectors_limits') {
+    .\run.bat assemble "examples/$name.asm" "out/$name.bin"
+    .\run.bat interpret "out/$name.bin" "out/$name.csv" --range 120 124
+    Get-Content "out/$name.csv"
+}
+```
+
+Дамп `vectors_exact.csv`:
+
+```csv
+address,value
+120,10
+121,8
+122,9
+123,7
+124,7
+```
+
+## Модули и функции
+
+| Модуль | Назначение |
+| --- | --- |
+| `isa.py` | `Opcode` и `OPERAND_BITS` задают формат команд. `Instruction` проверяет и показывает поля. |
+| `assembly.py` | `parse_instruction` разбирает строку, `assemble_source` строит список команд. |
+| `machine_code.py` | `encode` и `encode_program` упаковывают слова, `decode` извлекает поля. |
+| `machine_code.py` | `format_bytes` печатает машинный код по одной команде на строку. |
+| `machine.py` | `check_address` и `check_range` проверяют адреса. `Machine` хранит память и регистры. |
+| `machine.py` | `read` и `write` обращаются к памяти, `execute` выполняет команду, `run` ведёт цикл УВМ. |
+| `files.py` | `replace_file` сохраняет файл, `write_dump` формирует CSV. |
+| `cli.py` | `configure_assembler` и `configure_interpreter` задают параметры подкоманд. |
+| `cli.py` | `run_assembler` и `run_interpreter` выполняют подкоманды, `main` обрабатывает ошибки. |
+
+## Этапы
+
+| Этап | Коммит |
+| --- | --- |
+| 1. Поля команд и промежуточное представление | `f3e89e7` |
+| 2. Формирование машинного кода | `d62b044` |
+| 3. Интерпретатор, память и CSV | `aa01be0` |
+| 4. Деление | `fb160d6` |
+| 5. Три примера векторного деления | `HEAD` |
