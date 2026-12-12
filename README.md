@@ -1,142 +1,60 @@
-# Практическая работа № 3 · Вариант 20
+# Практическая № 3 · Вариант 20
 
-Ассемблер и интерпретатор учебной виртуальной машины с аккумулятором.
+Все команды вводи в PowerShell по порядку.
 
-## Запуск и тесты
+## Подготовка
 
-Нужен Python 3.10 или новее. Достаточно стандартной библиотеки Python.
-Дополнительная сборка не требуется. На Windows используйте `run.bat`,
-в Linux и macOS — `./run.sh`.
-
-```powershell
-New-Item -ItemType Directory -Force out | Out-Null
-.\run.bat assemble examples/specification.asm out/specification.bin --test
-python -m unittest discover -s tests -v
-```
-
-```sh
-mkdir -p out
-./run.sh assemble examples/specification.asm out/specification.bin --test
-python3 -m unittest discover -s tests -v
-```
-
-| Вызов | Параметры |
+| Команда | Что делает |
 | --- | --- |
-| `assemble SOURCE BINARY [--test]` | Исходник UTF-8, выходной двоичный файл и вывод байтов в режиме теста. |
-| `interpret BINARY CSV --range START END` | Двоичная программа, путь дампа и включительный диапазон адресов. |
-| `--help` | Общая справка или справка подкоманды. |
+| `git clone https://github.com/nixen2026/3-practika.git` | Скачивает проект с историей всех этапов. |
+| `cd 3-practika` | Открывает папку проекта. |
+| `python --version` | Показывает версию Python. |
+| `New-Item -ItemType Directory -Force out` | Создаёт папку для результатов. |
 
-Родительский каталог выходного файла должен существовать. Коды завершения:
-`0` — успех, `1` — ошибка файла, программы или диапазона,
-`2` — ошибка синтаксиса командной строки. Ошибки выводятся в stderr.
-Существующий выходной файл заменяется после успешной сборки или исполнения.
+## Этап 1 · Поля команд
 
-## Язык ассемблера
-
-Одна команда записывается в строке. Пробелы вокруг операторов допускаются.
-Числа записываются в десятичной системе. `;` начинает комментарий.
-
-| Запись | A | Биты B | Действие |
-| --- | ---: | --- | --- |
-| `acc = 430` | 14 | 4–27 | Загрузить константу в аккумулятор. |
-| `acc = mem[acc + 314]` | 6 | 4–12 | Прочитать ячейку по адресу из аккумулятора плюс смещение. |
-| `mem[1003] = acc` | 2 | 4–18 | Записать аккумулятор в ячейку. |
-| `acc = acc / mem[311]` | 5 | 4–18 | Разделить аккумулятор на значение ячейки. |
-
-Ассемблер строит список команд и записывает двоичный файл. Каждая команда
-занимает четыре байта в порядке little-endian. Неиспользуемые биты нулевые.
-Первый пример из раздела установки печатает байты из спецификации.
-
-```text
-Размер двоичного файла: 16 байт
-0xEE, 0x1A, 0x00, 0x00
-0xA6, 0x13, 0x00, 0x00
-0xB2, 0x3E, 0x00, 0x00
-0x75, 0x13, 0x00, 0x00
-```
-
-## Интерпретатор
-
-Память содержит 32768 ячеек по 32 бита. Программа загружается с адреса 0.
-Чтение, запись и выборка команд обращаются к общей памяти. Программа
-выполняется от первого до последнего загруженного слова.
-При запуске аккумулятор и ячейки за пределами кода равны нулю.
-Допустимые адреса — от 0 до 32767, каждый адрес обозначает одно слово.
-
-```powershell
-New-Item -ItemType Directory -Force out | Out-Null
-.\run.bat assemble examples/copy.asm out/copy.bin
-.\run.bat interpret out/copy.bin out/copy.csv --range 200 204
-```
-
-Дамп CSV содержит заголовок `address,value` и значения по адресам
-200–204: 4, 7, 12, 9, 25. Обе границы диапазона включаются.
-
-## Деление
-
-УВМ делит беззнаковые целые числа и оставляет целую часть частного.
-Деление на ноль завершает выполнение с сообщением об ошибке.
-
-```powershell
-.\run.bat assemble examples/division.asm out/division.bin
-.\run.bat interpret out/division.bin out/division.csv --range 320 320
-```
-
-В примере `17 / 5` даёт `3` в ячейке 320.
-
-## Три примера деления векторов
-
-Каждая программа заполняет векторы длины 5, загружает элементы первого
-вектора и делит их на соответствующие элементы второго. Делимые лежат в
-ячейках 100–104, делители — в 110–114, новый вектор — в 120–124.
-
-| Программа | Делимые | Делители | Результат в CSV |
-| --- | --- | --- | --- |
-| [vectors_exact.asm](examples/vectors_exact.asm) | 100, 64, 81, 42, 35 | 10, 8, 9, 6, 5 | 10, 8, 9, 7, 7 |
-| [vectors_remainder.asm](examples/vectors_remainder.asm) | 10, 17, 5, 99, 1 | 3, 5, 7, 10, 2 | 3, 3, 0, 9, 0 |
-| [vectors_limits.asm][limits] | 0, 16777215, 314, 1003, 430 | 1, 255, 2, 17, 10 | 0, 65793, 157, 59, 43 |
-
-[limits]: examples/vectors_limits.asm
-
-```powershell
-foreach ($name in 'vectors_exact', 'vectors_remainder', 'vectors_limits') {
-    .\run.bat assemble "examples/$name.asm" "out/$name.bin"
-    .\run.bat interpret "out/$name.bin" "out/$name.csv" --range 120 124
-    Get-Content "out/$name.csv"
-}
-```
-
-Дамп `vectors_exact.csv`:
-
-```csv
-address,value
-120,10
-121,8
-122,9
-123,7
-124,7
-```
-
-## Модули и функции
-
-| Модуль | Назначение |
+| Команда | Что делает |
 | --- | --- |
-| `isa.py` | `Opcode` и `OPERAND_BITS` задают формат команд. `Instruction` проверяет и показывает поля. |
-| `assembly.py` | `parse_instruction` разбирает строку, `assemble_source` строит список команд. |
-| `machine_code.py` | `encode` и `encode_program` упаковывают слова, `decode` извлекает поля. |
-| `machine_code.py` | `format_bytes` печатает машинный код по одной команде на строку. |
-| `machine.py` | `check_address` и `check_range` проверяют адреса. `Machine` хранит память и регистры. |
-| `machine.py` | `read` и `write` обращаются к памяти, `execute` выполняет команду, `run` ведёт цикл УВМ. |
-| `files.py` | `replace_file` сохраняет файл, `write_dump` формирует CSV. |
-| `cli.py` | `configure_assembler` и `configure_interpreter` задают параметры подкоманд. |
-| `cli.py` | `run_assembler` и `run_interpreter` выполняют подкоманды, `main` обрабатывает ошибки. |
+| `git switch --detach f3e89e7` | Открывает первый этап. |
+| `.\run.bat assemble examples/specification.asm out/specification.bin --test` | Разбирает четыре команды и печатает поля `A` и `B`. |
 
-## Этапы
+## Этап 2 · Машинный код
 
-| Этап | Коммит |
+| Команда | Что делает |
 | --- | --- |
-| 1. Поля команд и промежуточное представление | `f3e89e7` |
-| 2. Формирование машинного кода | `d62b044` |
-| 3. Интерпретатор, память и CSV | `aa01be0` |
-| 4. Деление | `fb160d6` |
-| 5. Три примера векторного деления | `HEAD` |
+| `git switch --detach d62b044` | Открывает второй этап. |
+| `.\run.bat assemble examples/specification.asm out/specification.bin --test` | Записывает двоичный файл и выводит четыре строки байтов. Размер — 16 байт. |
+
+## Этап 3 · Копирование массива
+
+| Команда | Что делает |
+| --- | --- |
+| `git switch --detach aa01be0` | Открывает третий этап. |
+| `.\run.bat assemble examples/copy.asm out/copy.bin` | Собирает программу копирования массива. |
+| `.\run.bat interpret out/copy.bin out/copy.csv --range 200 204` | Запускает программу и сохраняет ячейки 200–204 в CSV. |
+| `Get-Content out/copy.csv` | Показывает копию массива — `4, 7, 12, 9, 25`. |
+
+## Этап 4 · Деление
+
+| Команда | Что делает |
+| --- | --- |
+| `git switch --detach fb160d6` | Открывает четвёртый этап. |
+| `.\run.bat assemble examples/division.asm out/division.bin` | Собирает пример целочисленного деления `17 / 5`. |
+| `.\run.bat interpret out/division.bin out/division.csv --range 320 320` | Выполняет деление и выгружает ячейку 320. |
+| `Get-Content out/division.csv` | Показывает строку `320,3`. |
+
+## Этап 5 · Деление векторов
+
+| Команда | Что делает |
+| --- | --- |
+| `git switch --detach a2bcfa4` | Открывает пятый этап. |
+| `.\run.bat assemble examples/vectors_exact.asm out/vectors_exact.bin` | Собирает пример деления без остатка. |
+| `.\run.bat interpret out/vectors_exact.bin out/vectors_exact.csv --range 120 124` | Выполняет деление и сохраняет ячейки 120–124. |
+| `Get-Content out/vectors_exact.csv` | Показывает результат — `10, 8, 9, 7, 7`. |
+| `.\run.bat assemble examples/vectors_remainder.asm out/vectors_remainder.bin` | Собирает пример деления с остатком. |
+| `.\run.bat interpret out/vectors_remainder.bin out/vectors_remainder.csv --range 120 124` | Выполняет деление и сохраняет ячейки 120–124. |
+| `Get-Content out/vectors_remainder.csv` | Показывает результат — `3, 3, 0, 9, 0`. |
+| `.\run.bat assemble examples/vectors_limits.asm out/vectors_limits.bin` | Собирает пример с нулём и максимальной константой. |
+| `.\run.bat interpret out/vectors_limits.bin out/vectors_limits.csv --range 120 124` | Выполняет деление и сохраняет ячейки 120–124. |
+| `Get-Content out/vectors_limits.csv` | Показывает результат — `0, 65793, 157, 59, 43`. |
+| `python -m unittest discover -s tests -v` | Запускает все 17 тестов итоговой версии. |
